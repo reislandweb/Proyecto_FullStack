@@ -99,3 +99,45 @@ BBDD y Scripts (SQL + Esquema Mongo) => Config (conexiones PG y Mongo) => Models
 2. Aprovisionar MongoDB en la nube (MongoDB Atlas) y verificar el índice único compuesto en 'favorites'.
 3. Crear el servicio Web para alojar la API en Express y configurar las variables de entorno (.env: URLs de BBDD, secretos JWT, claves de API externa, puerto).
 4. Desplegar el frontend en React apuntando a la URL pública de la API.
+
+
+
+
+CODIGO PARA FETCH ( ficha tecnica + Foto )
+async function cargarPlanetaCompleto(planeta) {
+  const urlFicha = `${process.env.SOLAR_SYSTEM_API_URL}${planeta}`;
+  const urlFotos = `${process.env.NASA_IMAGES_API_URL}?q=${planeta}+planet&media_type=image`;
+
+  // Lanza ambas peticiones al mismo tiempo
+  const [resFicha, resFotos] = await Promise.all([
+    fetch(urlFicha, {
+      headers: {
+        'Authorization': `Bearer ${process.env.SOLAR_SYSTEM_API_KEY}`
+      }
+    }),
+    fetch(urlFotos)
+  ]);
+
+  const datosFicha = await resFicha.json();
+  const datosFotos = await resFotos.json();
+
+  // Extrae la primera imagen y la descripción de la NASA
+  const primerResultadoNasa = datosFotos.collection.items[0];
+  const imagenUrl = primerResultadoNasa?.links[0]?.href;
+  const descripcion = primerResultadoNasa?.data[0]?.description;
+
+  // Objeto final unificado para CosmoVault
+  return {
+    nombre: datosFicha.englishName,
+    imagen: imagenUrl,
+    descripcion: descripcion,
+    gravedad: datosFicha.gravity,
+    temperaturaCelsius: (datosFicha.avgTemp - 273.15).toFixed(1),
+    lunas: datosFicha.moons ? datosFicha.moons.length : 0,
+    duracionDiaHoras: datosFicha.sideralRotation,
+    duracionAnoDias: datosFicha.sideralOrbit
+  };
+}
+
+// Ejemplo de uso:
+cargarPlanetaCompleto('mars').then(marte => console.log(marte));
