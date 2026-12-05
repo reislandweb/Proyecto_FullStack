@@ -17,22 +17,25 @@ const queries = {
 
     // Consulta para obtener todos los usuarios registrados.
     getAllUsers: `
-        SELECT id, username, email, role, created_at
-        FROM users
+        SELECT * FROM users
         ORDER BY created_at DESC;
     `,
 
     // Consulta para actualizar un usuario.
-    updateUser: `
+   updateUserProfile: `
         UPDATE users
-        SET username = $1, email = $2, role = $3
-        WHERE id = $4
+        SET 
+            username = COALESCE($1, username),
+            password = COALESCE($2, password),
+            updated_at = NOW()
+        WHERE email = $3
+        RETURNING users_id, username, email, role;
     `,
 
     // Consulta para eliminar un usuario.
     deleteUser: `
         DELETE FROM users
-        WHERE id = $1
+        WHERE email = $1
     `
 };
 
