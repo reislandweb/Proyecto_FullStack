@@ -13,50 +13,13 @@ const queries = {
     `,
 
     // Consulta para buscar un cuerpo celeste por su ID.
-    findBodyById: `
-        SELECT
-            bodies_id,
-            name,
-            body_type,
-            description,
-            metrics,
-            image_url,
-            users_id,
-            created_at,
-            updated_at
-        FROM bodies
-        WHERE bodies_id = $1;
-    `,
-
-    // Consulta para buscar un cuerpo celeste por nombre.
     findBodyByName: `
-        SELECT
-            bodies_id,
-            name,
-            body_type,
-            description,
-            metrics,
-            image_url,
-            users_id,
-            created_at,
-            updated_at
-        FROM bodies
-        WHERE name = $1;
+        SELECT * FROM bodies WHERE name = $1;
     `,
 
     // Consulta para obtener todos los cuerpos celestes guardados.
     getAllBodies: `
-        SELECT
-            bodies_id,
-            name,
-            body_type,
-            description,
-            metrics,
-            image_url,
-            users_id,
-            created_at,
-            updated_at
-        FROM bodies
+        SELECT * FROM bodies
         ORDER BY created_at DESC;
     `,
 
@@ -64,11 +27,11 @@ const queries = {
     updateBody: `
         UPDATE bodies
         SET
-            name = $1,
-            body_type = $2,
-            description = $3,
-            metrics = $4,
-            image_url = $5,
+            name = COALESCE($1, name),
+            body_type = COALESCE($2, body_type),
+            description = COALESCE($3, description),
+            metrics = COALESCE($4, metrics),
+            image_url = COALESCE($5, image_url),
             updated_at = NOW()
         WHERE bodies_id = $6;
     `,
