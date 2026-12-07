@@ -6,7 +6,7 @@ const morgan = require('morgan');
 // Importación de rutas del proyecto
 const authRoutes = require('./routes/auth.routes.js');
 const bodiesRoutes = require('./routes/bodies.routes.js');
-const catalogRoutes = require('./routes/catalog.routes.js');
+const usersRoutes = require('./routes/users.routes.js');
 const favoritesRoutes = require('./routes/favorites.routes.js');
 
 const app = express();
@@ -35,7 +35,7 @@ app.get('/api/health', (req, res) => {
 // 6. Rutas principales de la aplicación
 // app.use('/api/auth', authRoutes);
 // app.use('/api/bodies', bodiesRoutes);
-// app.use('/api/catalog', catalogRoutes);
+app.use('/api/users', usersRoutes);
 app.use('/api/favorites', favoritesRoutes);
 
 // 7. Si entran a una ruta que no existe
