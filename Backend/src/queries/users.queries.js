@@ -5,11 +5,6 @@ const queries = {
         VALUES ($1, $2, $3, $4) 
     `,
 
-    // Consulta para buscar un usuario por su nombre.
-    findUserByUsername: `
-        SELECT * FROM users WHERE username = $1;
-    `,
-
     // Consulta para buscar un usuario por su correo electrónico.
     findUserByEmail: `
         SELECT * FROM users WHERE email = $1;

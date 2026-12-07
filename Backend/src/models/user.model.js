@@ -17,19 +17,6 @@ const createUser = async (entry) => {
     }
     return  result1.rowCount
 }
-const findUserByUsername = async (username) => {
-    let client, result2;
-    try {
-        client = await pool.connect();
-        result2 = await client.query(queries.findUserByUsername,[ username ])
-    } catch (err) {
-        console.error(err);
-        throw err;
-    } finally {
-        client?.release()
-    }
-    return result2.rowCount;
-}
 
 const findUserByEmail = async (email) => {
     let client, result3;
@@ -90,7 +77,6 @@ const updateUserProfile = async (entry) => {
 
 module.exports = {
     createUser,
-    findUserByUsername,
     findUserByEmail,
     getAllUsers,
     updateUserProfile,
