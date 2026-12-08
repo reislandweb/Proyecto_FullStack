@@ -35,7 +35,7 @@ app.get('/', (req, res) => {
 http://localhost:3000/api/users
 // 6. Rutas principales de la aplicación
 // app.use('/api/auth', authRoutes);
-// app.use('/api/bodies', bodiesRoutes);
+app.use('/api/bodies', bodiesRoutes);
 app.use('/api/users', usersRoutes);
 app.use('/api/favorites', favoritesRoutes);
 
