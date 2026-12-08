@@ -26,7 +26,7 @@ const queries = {
         SELECT *
         FROM bodies
         WHERE users_id = $1
-        ORDER BY id DESC;
+        ORDER BY bodies_id DESC;
     `,
     // Consulta para actualizar un cuerpo celeste existente.
     updateBody: `

@@ -47,11 +47,11 @@ const getAllBodies = async () => {
     return bodies3.rowCount;
 }
 
-const getBodiesByUserId = async (userId) => {
+const getBodiesByUserId = async (bodies_id) => {
   let client, bodies6;
     try {
         client = await pool.connect();
-        bodies6 = await client.query(queries.getBodiesByUserIdQuery [userId])
+        bodies6 = await client.query(queries.getBodiesByUserIdQuery, [bodies_id])
     } catch (err) {
         console.error(err);
         throw err;

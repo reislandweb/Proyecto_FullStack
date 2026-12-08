@@ -20,7 +20,7 @@ const getFindUser = async (req, res) => {
     let data;
     try {
         if(req.query.email) data = await users.findUserByEmail(req.query.email)
-        else data = await users.getAllUsers();
+        else data = await users.getAllUsersData() || users.getAllUsers();
         res.status(200).json(data);
     } catch (err) {
         console.log(err);
