@@ -6,7 +6,7 @@ IMPORTANTE — COSMOSVAULT (GUÍA RÁPIDA DE ARCHIVOS Y ORDEN DE TRABAJO)
         - npm init -y
         - npm i express dotenv cors helmet morgan pg mongoose jsonwebtoken bcryptjs express-validator
         - npm i -D jest supertest swagger-jsdoc swagger-ui-express
-
+        - npm i cookie-parser passport passport-google-oauth20 express-session
         express: servidor y enrutado REST.
         dotenv: carga de variables de entorno (.env).
         cors: permitir peticiones desde la SPA en React.
@@ -17,6 +17,10 @@ IMPORTANTE — COSMOSVAULT (GUÍA RÁPIDA DE ARCHIVOS Y ORDEN DE TRABAJO)
         express-validator: validación de entradas antes de pasar a los controladores
         jest y supertest: pruebas unitarias y de endpoints.
         swagger-jsdoc y swagger-ui-express: documentación interactiva de la API
+        cookie-parser:
+        passport:
+        passport-google-oauth20:
+        express-session
     - FRONTEND:
         - npm create vite@latest . -- --template react
         - npm install
