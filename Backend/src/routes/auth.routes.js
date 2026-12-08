@@ -2,11 +2,15 @@ const express = require('express');
 const router = express.Router();
 const passport = require('../auth/googleAuth.js');
 const {
+  login,
   googleCallback,
   getCurrentUser,
   logout
 } = require('../controllers/auth.controller');
 const authMiddleware = require('../middlewares/auth.middleware.js');
+
+// Login local con email y contraseña
+router.post('/login', login);
 
 // 1. Inicia el login con Google
 router.get(
@@ -21,7 +25,7 @@ router.get(
 router.get(
   '/google/callback',
   passport.authenticate('google', {
-    failureRedirect: '/api/api/auth/google/failure'
+    failureRedirect: '/api/auth/google/failure'
   }),
   googleCallback
 );

@@ -108,6 +108,21 @@ const createUserRecord = async (username, password, email, role = 'user') => {
   }
 };
 
+//Funcion para obtener users como admin
+const getAllUsersData = async () => {
+    let client, result;
+    try {
+        client = await pool.connect();
+        result = await client.query(queries.getAllUsers);
+    } catch (err) {
+        console.error(err);
+        throw err;
+    } finally {
+        client?.release();
+    }
+    return result.rows;
+};
+
 module.exports = {
     createUser,
     findUserByEmail,
@@ -115,5 +130,6 @@ module.exports = {
     updateUserProfile,
     deleteUser,
     getUserRecordByEmail,
-    createUserRecord
+    createUserRecord,
+    getAllUsersData
 }

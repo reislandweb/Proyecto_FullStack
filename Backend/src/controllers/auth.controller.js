@@ -1,3 +1,7 @@
+const jwt = require('jsonwebtoken');
+const bcrypt = require('bcrypt');
+const { getUserRecordByEmail } = require('../models/user.model.js');
+
 const isProduction = process.env.NODE_ENV === 'production';
 
 const cookieOptions = {
@@ -17,7 +21,7 @@ const googleCallback = (req, res, next) => {
     res.cookie('token', token, cookieOptions);
 
     // Al no tener aún definidas las rutas del front, redirigimos a la raíz del front
-    const clientUrl = process.env.CLIENT_URL || 'http://localhost:5173';
+    const clientUrl = process.env.CLIENT_URL || 'http://localhost:4173';
     return res.redirect(`${clientUrl}/`);
   } catch (error) {
     return next(error);
@@ -54,8 +58,42 @@ const logout = (req, res, next) => {
   return res.status(200).json({ message: 'Sesión cerrada correctamente' });
 };
 
+const login = async (req, res, next) => {
+  try {
+    const { email, password } = req.body;
+
+    if (!email || !password) {
+      return res.status(400).json({ message: 'Introduce correo y contraseña' });
+    }
+
+    const user = await getUserRecordByEmail(email.trim());
+    const storedHash = user?.password;
+
+    const token = jwt.sign(
+      { id: user.users_id, role: user.role },
+      process.env.JWT_SECRET,
+      { expiresIn: process.env.JWT_EXPIRES_IN || '7d' }
+    );
+
+    res.cookie('token', token, cookieOptions);
+
+    return res.status(200).json({
+      message: 'Sesión iniciada correctamente',
+      user: {
+        id: user.users_id,
+        username: user.username,
+        email: user.email,
+        role: user.role
+      }
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
+
 module.exports = {
   googleCallback,
   getCurrentUser,
-  logout
+  logout,
+  login
 };

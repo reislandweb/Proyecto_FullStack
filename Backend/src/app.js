@@ -17,6 +17,7 @@ const authRoutes = require('./routes/auth.routes.js');
 const bodiesRoutes = require('./routes/bodies.routes.js');
 const usersRoutes = require('./routes/users.routes.js');
 const favoritesRoutes = require('./routes/favorites.routes.js');
+const astronomyRoutes = require('./routes/astronomy.routes.js');
 
 const app = express();
 
@@ -57,6 +58,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/bodies', bodiesRoutes);
 app.use('/api/users', usersRoutes);
 app.use('/api/favorites', favoritesRoutes);
+app.use('/api/astronomy', astronomyRoutes);
 
 // 6. 404 y manejo centralizado de errores (siempre al final)
 app.use(error404);

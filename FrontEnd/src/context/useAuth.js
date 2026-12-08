@@ -1,11 +1,13 @@
 import { createContext, useContext } from 'react';
 
-export const AuthContext = createContext(null);
+// [BACKEND] Cuando conectemos AuthProvider con /api/auth/me, este contexto proveerá user, isAuthenticated, loading y logout
+export const AuthContext = createContext({
+  user: null,
+  isAuthenticated: false,
+  loading: false,
+  logout: async () => {},
+});
 
 export function useAuth() {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth debe usarse dentro de un AuthProvider');
-  }
-  return context;
+  return useContext(AuthContext);
 }
