@@ -16,7 +16,7 @@ const prueba = async () =>{
 
     // Lanzar petición SQL
     const result = await client.query("SELECT NOW()");
-    console.log("Conectado a la BBDD: "+result.rows[0].now);
+    console.log("Conectado a la BBDD de PostreSQL: "+result.rows[0].now);
     
     // Cerrar conexión
     client.release();

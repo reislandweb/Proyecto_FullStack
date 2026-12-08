@@ -28,10 +28,11 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // 5. Ruta rápida de comprobación para ver que el servidor responde
-app.get('/api/health', (req, res) => {
-    res.status(200).json({ ok: true, message: 'Servidor funcionando' });
-});
+app.get('/', (req, res) => {
+    res.send('Hola People');
+})
 
+http://localhost:3000/api/users
 // 6. Rutas principales de la aplicación
 // app.use('/api/auth', authRoutes);
 // app.use('/api/bodies', bodiesRoutes);

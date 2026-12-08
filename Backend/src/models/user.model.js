@@ -1,8 +1,8 @@
 const pool = require('../config/db_pgsql.js');
 const queries = require('../queries/users.queries.js');
 
-const createUser = async (entry) => {
-    const { username, password, email, role="user" } = entry
+const createUser = async ( username, password, email, role="user") => {
+    // const { username, password, email, role="user" } = entry asi no funciona da error el username
     let client, result1;
 
     try {
@@ -58,7 +58,7 @@ const updateUserProfile = async (entry) => {
     } finally {
         client?.release()
     }
-    return result5.rowCount;
+    return result5.rows;
 }
  const deleteUser = async (email) => {
     let client, result6;
