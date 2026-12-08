@@ -22,7 +22,12 @@ const queries = {
         SELECT * FROM bodies
         ORDER BY created_at DESC;
     `,
-
+    getBodiesByUserIdQuery: `
+        SELECT *
+        FROM bodies
+        WHERE users_id = $1
+        ORDER BY id DESC;
+    `,
     // Consulta para actualizar un cuerpo celeste existente.
     updateBody: `
         UPDATE bodies
@@ -40,6 +45,21 @@ const queries = {
     deleteBody: `
         DELETE FROM bodies
         WHERE bodies_id = $1;
+    `,
+    findBodyByIdQuery: `
+        SELECT *
+        FROM bodies
+        WHERE bodies_id = $1;
+    `,
+    updateBodyByIdQuery: `
+        UPDATE bodies
+        SET
+            name = COALESCE($1, name),
+            body_type = COALESCE($2, body_type),
+            description = COALESCE($3, description),
+            metrics = $4::jsonb
+        WHERE bodies_id = $5
+        RETURNING *;
     `
 };
 

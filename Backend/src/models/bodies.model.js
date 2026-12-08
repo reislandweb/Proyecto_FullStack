@@ -51,7 +51,7 @@ const getBodiesByUserId = async (userId) => {
   let client, bodies6;
     try {
         client = await pool.connect();
-        bodies6 = await client.query(queries.getBodiesByUserIdQuery)
+        bodies6 = await client.query(queries.getBodiesByUserIdQuery [userId])
     } catch (err) {
         console.error(err);
         throw err;
@@ -95,6 +95,38 @@ const updateBody = async (entry) => {
     return bodies5.rowCount
 }
 
+ const findBodyById = async (bodies_id) => {
+    let client, result;
+
+    try {
+        client = await pool.connect();
+        result = await client.query(queries.findBodyByIdQuery,[ bodies_id ])
+    } catch (err) {
+        console.error(err);
+        throw err;
+    } finally {
+        client?.release()
+    }
+    return result.rowCount
+}
+
+ const updateBodyById = async (bodies_id, { name, body_type, description, metrics }) => {
+
+    const metricsPayload = typeof metrics === 'string' ? metrics : JSON.stringify(metrics ?? {});
+
+    let client, result;
+
+    try {
+        client = await pool.connect();
+        result = await client.query(queries.updateBodyByIdQuery,[ name, body_type, description, metricsPayload, bodies_id])
+    } catch (err) {
+        console.error(err);
+        throw err;
+    } finally {
+        client?.release()
+    }
+    return result.rowCount
+}
 
 module.exports = {
     createBody,
@@ -102,5 +134,7 @@ module.exports = {
     getBodiesByUserId,
     getAllBodies,
     updateBody,
-    deleteBody
+    deleteBody,
+    findBodyById,
+    updateBodyById
 }
