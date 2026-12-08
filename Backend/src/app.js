@@ -1,7 +1,15 @@
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
-const morgan = require('morgan');
+
+
+
+// Middlewares
+const morgan = require("./middlewares/morgan");
+const error404 = require("./middlewares/error404");
+const errorHandler = require('./middlewares/errorHandler');
+
+
 
 // Importación de rutas del proyecto
 const authRoutes = require('./routes/auth.routes.js');
@@ -13,6 +21,10 @@ const app = express();
 
 // 1. Seguridad básica de cabeceras HTTP
 app.use(helmet());
+app.use(error404);
+app.use(errorHandler);
+
+app.use(morgan('[:date[iso]] :method :clean-url :status - :body'));
 
 // 2. Permitir peticiones desde el frontend (ajusta origin si hace falta)
 app.use(cors({
