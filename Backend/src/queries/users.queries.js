@@ -2,7 +2,8 @@ const queries = {
     // Consulta para crear un usuario.
     createUser: `
         INSERT INTO users (username, password, email, role) 
-        VALUES ($1, $2, $3, $4) 
+        VALUES ($1, $2, $3, $4)
+        RETURNING username,password, email, role
     `,
 
     // Consulta para buscar un usuario por su correo electrónico.

@@ -1,17 +1,18 @@
+require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
-
-
+const cookieParser = require('cookie-parser');
+const session = require('express-session');
+const passport = require('passport');
+require('./auth/googleAuth.js');
 
 // Middlewares
-const morgan = require("./middlewares/morgan");
-const error404 = require("./middlewares/error404");
+const morgan = require('./middlewares/morgan');
+const error404 = require('./middlewares/error404');
 const errorHandler = require('./middlewares/errorHandler');
 
-
-
-// Importación de rutas del proyecto
+// Rutas del proyecto
 const authRoutes = require('./routes/auth.routes.js');
 const bodiesRoutes = require('./routes/bodies.routes.js');
 const usersRoutes = require('./routes/users.routes.js');
@@ -19,50 +20,46 @@ const favoritesRoutes = require('./routes/favorites.routes.js');
 
 const app = express();
 
-// 1. Seguridad básica de cabeceras HTTP
+// 1. Seguridad y parseo básico
 app.use(helmet());
-app.use(error404);
-app.use(errorHandler);
-
-app.use(morgan('[:date[iso]] :method :clean-url :status - :body'));
-
-// 2. Permitir peticiones desde el frontend (ajusta origin si hace falta)
-app.use(cors({
-    origin: process.env.CLIENT_URL || '*',
+app.use(
+  cors({
+    origin: process.env.CLIENT_URL || 'http://localhost:5173',
     credentials: true
-}));
-
-// 3. Logs de peticiones en consola durante desarrollo
-app.use(morgan('dev'));
-
-// 4. Leer JSON y datos de formularios en el body de las peticiones
+  })
+);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+app.use(cookieParser());
 
-// 5. Ruta rápida de comprobación para ver que el servidor responde
+// 2. Logs
+app.use(morgan('[:date[iso]] :method :clean-url :status - :body'));
+app.use(morgan('dev'));
+
+// 3. Sesión y Passport (siempre antes de las rutas de auth)
+app.use(
+  session({
+    secret: process.env.SESSION_SECRET || process.env.JWT_SECRET,
+    resave: false,
+    saveUninitialized: false
+  })
+);
+app.use(passport.initialize());
+app.use(passport.session());
+
+// 4. Healthcheck
 app.get('/', (req, res) => {
-    res.send('Hola People');
-})
+  res.send('Hola People');
+});
 
-http://localhost:3000/api/users
-// 6. Rutas principales de la aplicación
-// app.use('/api/auth', authRoutes);
+// 5. Rutas principales (asegúrate de que CALLBACK_URL coincida con esta ruta)
+app.use('/api/auth', authRoutes);
 app.use('/api/bodies', bodiesRoutes);
 app.use('/api/users', usersRoutes);
 app.use('/api/favorites', favoritesRoutes);
 
-// 7. Si entran a una ruta que no existe
-app.use((req, res) => {
-    res.status(404).json({ error: 'Ruta no encontrada' });
-});
-
-// 8. Manejo centralizado de errores
-app.use((err, req, res, next) => {
-    console.error(err);
-    const status = err.status || err.statusCode || 500;
-    res.status(status).json({
-        error: err.message || 'Error interno del servidor'
-    });
-});
+// 6. 404 y manejo centralizado de errores (siempre al final)
+app.use(error404);
+app.use(errorHandler);
 
 module.exports = app;

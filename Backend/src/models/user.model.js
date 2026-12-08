@@ -75,10 +75,45 @@ const updateUserProfile = async (entry) => {
     return result6.rowCount
 }
 
+//Funciones especificas para authGoogle (revisar mas adelante)
+
+const getUserRecordByEmail = async (email) => {
+  const client = await pool.connect();
+  try {
+    const result = await client.query(queries.findUserByEmail, [email]);
+    return result.rows[0] || null;
+  } catch (err) {
+    console.error(err);
+    throw err;
+  } finally {
+    client?.release();
+  }
+};
+
+const createUserRecord = async (username, password, email, role = 'user') => {
+  const client = await pool.connect();
+  try {
+    const result = await client.query(queries.createUser, [
+      username,
+      password,
+      email,
+      role
+    ]);
+    return result.rows[0] || null;
+  } catch (err) {
+    console.error(err);
+    throw err;
+  } finally {
+    client?.release();
+  }
+};
+
 module.exports = {
     createUser,
     findUserByEmail,
     getAllUsers,
     updateUserProfile,
-    deleteUser
+    deleteUser,
+    getUserRecordByEmail,
+    createUserRecord
 }
