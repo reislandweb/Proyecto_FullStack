@@ -1,6 +1,6 @@
 # CosmosVault
 
-**CosmosVault** es una aplicación web Full Stack dedicada a la exploración, catalogación y gestión de cuerpos celestes. Combina un catálogo astronómico externo normalizado con la creación de cuerpos propios por parte de los usuarios y un sistema de favoritos optimizado mediante una arquitectura de datos híbrida.
+**CosmosVault** es una aplicación web Full Stack dedicada a la exploración, catalogación, visualización 3D y gestión de cuerpos celestes. Combina un catálogo astronómico externo normalizado con la creación de cuerpos propios por parte de los usuarios, una vista 3D interactiva a escala de cúmulo, galaxias y sistemas estelares, y un sistema de favoritos optimizado mediante una arquitectura de datos híbrida.
 
 ---
 
@@ -8,7 +8,7 @@
 
 CosmosVault está pensado para:
 
-- **Aficionados a la astronomía y divulgación:** personas curiosas que quieren explorar planetas, estrellas, lunas, nebulosas o galaxias desde un único lugar con datos claros y estructurados.
+- **Aficionados a la astronomía y divulgación:** personas curiosas que quieren explorar planetas, estrellas, lunas, nebulosas o galaxias desde un único lugar con datos claros y estructurados, además de navegar por ellas en 3D.
 - **Estudiantes y perfiles técnicos:** quienes desean consultar métricas y características de objetos astronómicos o guardar colecciones de referencia.
 - **Creadores de contenido y entusiastas del espacio:** usuarios que quieren diseñar y documentar sus propios cuerpos celestes (ficticios, teóricos o de estudio) con métricas personalizadas.
 
@@ -19,6 +19,7 @@ CosmosVault está pensado para:
 ### Visitante (sin registro)
 - Explorar el catálogo astronómico general y consultar fichas de cuerpos celestes.
 - Buscar o filtrar objetos según criterios disponibles (como tipo de cuerpo o nombre).
+- Navegar por la vista 3D interactiva (cúmulo estelar, 21 galaxias y sistemas estelares) e inspeccionar cuerpos.
 - Visualizar información pública y métricas básicas sin necesidad de crear una cuenta.
 
 ### Usuario registrado (con sesión iniciada)
@@ -31,7 +32,7 @@ CosmosVault está pensado para:
 
 ## Stack tecnológico
 
-- **Frontend:** React, HTML5, CSS3 (vanilla CSS con variables personalizadas y diseño *mobile-first*), y apoyo visual/3D planificado en el ecosistema web.
+- **Frontend:** React, HTML5, CSS3 (vanilla CSS con variables personalizadas y diseño *mobile-first*) y visualización 3D interactiva con Three.js (`OrbitControls`, `GLTFLoader`) y modelos `.glb` en `public/models/`.
 - **Backend:** Node.js y Express.
 - **Base de datos relacional:** PostgreSQL (gestión de usuarios, roles, marcas temporales y cuerpos celestes creados por usuarios con relaciones `1:N` y `ON DELETE CASCADE`).
 - **Base de datos no relacional (documental):** MongoDB (almacenamiento de favoritos con *snapshot* embebido e índice único compuesto).
@@ -61,103 +62,16 @@ CosmosVault utiliza una **arquitectura híbrida de datos** para aprovechar lo me
    - PostgreSQL es la fuente de verdad para usuarios y cuerpos propios; MongoDB almacena los favoritos y sus *snapshots*.
    - Al eliminar una cuenta de usuario, además del borrado en cascada de `bodies` en PostgreSQL, el backend puede coordinar la limpieza de sus documentos en `favorites` en MongoDB si se desea borrar por completo su actividad.
 
+5. **Explorador 3D Multiescala (`GalaxyScene`):**
+   - Permite alternar entre la vista de **cúmulo estelar y 21 galaxias** (con escalado dinámico del cúmulo respecto a la distancia de cámara, partículas circulares suaves con `AdditiveBlending` y modelos `.glb`) y la vista de **sistema estelar**, donde se pueden inspeccionar cuerpos celestes y modelos 3D individuales.
+
 ---
 
-## Estructura del proyecto
+## Puesta en marcha en local
 
-```text
-CosmosVault/
-├── .gitignore
-├── README.md
-├── architecture.md
-├── notas.txt
-├── docs/
-├── Backend/
-│   ├── .env
-│   ├── .env.example
-│   └── src/
-│       ├── app.js
-│       ├── server.js
-│       ├── auth/
-│       │   └── googleAuth.js
-│       ├── config/
-│       │   ├── db_pgsql.js
-│       │   └── db_mongo.js
-│       ├── queries/
-│       │   ├── schema.sql
-│       │   ├── seed.sql
-│       │   ├── users.queries.js
-│       │   └── bodies.queries.js
-│       ├── models/
-│       │   ├── user.model.js
-│       │   ├── body.model.js
-│       │   └── favorite.model.js
-│       ├── services/
-│       │   ├── externalAstronomy.service.js
-│       │   └── normalizer.service.js
-│       ├── test/
-│       │   ├── auth.test.js
-│       │   ├── bodies.test.js
-│       │   └── favorites.test.js
-│       ├── utils/
-│       │   ├── dbHelper.js
-│       │   └── apiError.js
-│       ├── controllers/
-│       │   ├── auth.controller.js
-│       │   ├── catalog.controller.js
-│       │   ├── bodies.controller.js
-│       │   └── favorites.controller.js
-│       ├── validation/
-│       │   ├── auth.validation.js
-│       │   ├── bodies.validation.js
-│       │   └── favorites.validation.js
-│       ├── middlewares/
-│       │   ├── runValidation.js
-│       │   ├── auth.middleware.js
-│       │   └── errorHandler.js
-│       └── routes/
-│           ├── auth.routes.js
-│           ├── catalog.routes.js
-│           ├── bodies.routes.js
-│           └── favorites.routes.js
-└── FrontEnd/
-    ├── public/
-    └── src/
-        ├── App.jsx
-        ├── App.css
-        ├── main.jsx
-        ├── styles/
-        │   ├── variables.css
-        │   └── global.css
-        ├── services/
-        │   ├── apiClient.js
-        │   └── apiClient.css
-        ├── context/
-        │   ├── AuthContext.jsx
-        │   └── AuthContext.css
-        ├── components/
-        │   ├── Navbar/
-        │   │   ├── Navbar.jsx
-        │   │   └── Navbar.css
-        │   ├── BodyCard/
-        │   │   ├── BodyCard.jsx
-        │   │   └── BodyCard.css
-        │   └── Loader/
-        │       ├── Loader.jsx
-        │       └── Loader.css
-        └── pages/
-            ├── CatalogPage/
-            │   ├── CatalogPage.jsx
-            │   └── CatalogPage.css
-            ├── BodyDetailPage/
-            │   ├── BodyDetailPage.jsx
-            │   └── BodyDetailPage.css
-            ├── MyBodiesPage/
-            │   ├── MyBodiesPage.jsx
-            │   └── MyBodiesPage.css
-            ├── FavoritesPage/
-            │   ├── FavoritesPage.jsx
-            │   └── FavoritesPage.css
-            └── AuthPage/
-                ├── AuthPage.jsx
-                └── AuthPage.css
+1. **Backend:**
+   ```bash
+   cd Backend
+   npm install
+   cp .env.example .env
+   npm run dev

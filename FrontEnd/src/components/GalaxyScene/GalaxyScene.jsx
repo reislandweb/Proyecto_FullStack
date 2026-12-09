@@ -1,7 +1,64 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { GALAXIES_CATALOG, buildGalaxySystemBodies,} from '../../data/galaxiesData.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import {
+  GALAXIES_CATALOG,
+  buildGalaxySystemBodies,
+} from '../../data/galaxiesData.js';
+
+const MODEL_CONFIG = {
+  cluster: {
+    url: '/models/cumuloestrelas.glb',
+    instances: [
+      { pos: [0, 0, -20], span: 780, rot: [0.2, 0.4, 0.1] },
+      { pos: [260, 140, -140], span: 720, rot: [0.7, 1.2, -0.3] },
+      { pos: [-270, -130, -120], span: 740, rot: [-0.4, 2.1, 0.5] },
+      { pos: [190, 220, 180], span: 700, rot: [1.1, 0.8, 0.2] },
+      { pos: [-210, -200, 170], span: 760, rot: [-0.8, 1.7, -0.4] },
+      { pos: [340, -150, 120], span: 680, rot: [0.5, 2.7, 0.3] },
+      { pos: [-350, 170, 90], span: 710, rot: [1.4, 0.3, -0.6] },
+      { pos: [0, 290, -260], span: 760, rot: [0.3, 1.9, 0.4] },
+      { pos: [0, -280, -250], span: 750, rot: [-0.6, 0.6, -0.2] },
+    ],
+  },
+  galaxy: {
+    url: '/models/galaxia.glb',
+    baseScale: 1,
+  },
+  earth: {
+    url: '/models/tierra.glb',
+    scale: 1,
+  },
+  mars: {
+    url: '/models/mars.glb',
+    scale: 1,
+  },
+  jupiter: {
+    url: '/models/jupiter.glb',
+    scale: 1,
+  },
+  saturn: {
+    url: '/models/saturn_planet.glb',
+    scale: 1,
+  },
+};
+
+function resolvePlanetModelKey(body) {
+  const id = String(body?.id || '').toLowerCase();
+  const name = String(body?.name || '').toLowerCase();
+  const type = String(body?.type || body?.body_type || '').toLowerCase();
+
+  if (id === 'earth' || name.includes('tierra') || name.includes('earth')) return 'earth';
+  if (id === 'mars' || name.includes('marte') || name.includes('mars')) return 'mars';
+  if (id === 'jupiter' || name.includes('júpiter') || name.includes('jupiter')) return 'jupiter';
+  if (id === 'saturn' || name.includes('saturno') || name.includes('saturn')) return 'saturn';
+
+  if (type.includes('gigante gaseoso') && !body?.hasRings) return 'jupiter';
+  if (body?.hasRings) return 'saturn';
+
+  return null;
+}
 
 function createSoftStarTexture() {
   const canvas = document.createElement('canvas');
@@ -23,40 +80,20 @@ function createSoftStarTexture() {
   return texture;
 }
 
-function createAccretionDiskTexture() {
+function createNebulaPuffTexture() {
   const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 512;
+  canvas.width = 256;
+  canvas.height = 256;
   const ctx = canvas.getContext('2d');
-  const cx = 256;
-  const cy = 256;
 
-  ctx.clearRect(0, 0, 512, 512);
-
-  // Anillo radial con borde interior muy brillante y caída suave hacia fuera
-  const grad = ctx.createRadialGradient(cx, cy, 78, cx, cy, 252);
-  grad.addColorStop(0, 'rgba(255, 255, 255, 0)');
-  grad.addColorStop(0.12, 'rgba(254, 240, 138, 0.95)');
-  grad.addColorStop(0.32, 'rgba(251, 146, 60, 0.85)');
-  grad.addColorStop(0.62, 'rgba(168, 85, 247, 0.38)');
-  grad.addColorStop(0.88, 'rgba(56, 189, 248, 0.14)');
+  const grad = ctx.createRadialGradient(128, 128, 6, 128, 128, 124);
+  grad.addColorStop(0, 'rgba(129, 140, 248, 0.28)');
+  grad.addColorStop(0.45, 'rgba(56, 189, 248, 0.14)');
+  grad.addColorStop(0.78, 'rgba(168, 85, 247, 0.05)');
   grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
 
   ctx.fillStyle = grad;
-  ctx.beginPath();
-  ctx.arc(cx, cy, 252, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Estrías finas orbitales en el disco de acreción
-  for (let i = 0; i < 42; i += 1) {
-    const r = 95 + i * 3.5;
-    ctx.strokeStyle =
-      i % 2 === 0 ? 'rgba(255, 251, 235, 0.14)' : 'rgba(15, 23, 42, 0.25)';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.stroke();
-  }
+  ctx.fillRect(0, 0, 256, 256);
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -75,7 +112,6 @@ function createPlanetTexture(body) {
   ctx.fillStyle = baseColor;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  // Sombreado latitudinal suave para dar volumen atmosférico
   const latGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
   latGrad.addColorStop(0, 'rgba(226, 232, 240, 0.22)');
   latGrad.addColorStop(0.5, 'rgba(255, 255, 255, 0.03)');
@@ -115,7 +151,6 @@ function createPlanetTexture(body) {
       ctx.ellipse(cx, cy, rx, ry, (i * 0.45) % Math.PI, 0, Math.PI * 2);
       ctx.fill();
     }
-    // Nubes finas
     ctx.fillStyle = 'rgba(248, 250, 252, 0.22)';
     for (let i = 0; i < 20; i += 1) {
       const cx = (i * 193) % canvas.width;
@@ -124,7 +159,6 @@ function createPlanetTexture(body) {
       ctx.ellipse(cx, cy, 65 + (i % 4) * 20, 10 + (i % 3) * 5, 0.08, 0, Math.PI * 2);
       ctx.fill();
     }
-    // Casquetes polares
     ctx.fillStyle = 'rgba(241, 245, 249, 0.72)';
     ctx.fillRect(0, 0, canvas.width, 28);
     ctx.fillRect(0, canvas.height - 28, canvas.width, 28);
@@ -153,46 +187,16 @@ function createPlanetTexture(body) {
   return texture;
 }
 
-function createBlackHoleVisual(horizonRadius = 1.6, galaxyId = '', starSprite, diskTexture) {
+function createBlackHoleAbsorption(horizonRadius = 1.4, galaxyId = '', starSprite) {
   const group = new THREE.Group();
 
-  // Horizonte de sucesos (esfera negra pura)
-  const horizonGeo = new THREE.SphereGeometry(horizonRadius, 48, 48);
-  const horizonMat = new THREE.MeshBasicMaterial({ color: '#000000' });
-  const horizonMesh = new THREE.Mesh(horizonGeo, horizonMat);
-  horizonMesh.userData = { galaxyId };
-  group.add(horizonMesh);
+  const clickHitGeo = new THREE.SphereGeometry(horizonRadius * 3.4, 20, 20);
+  const clickHitMat = new THREE.MeshBasicMaterial({ visible: false });
+  const clickHitMesh = new THREE.Mesh(clickHitGeo, clickHitMat);
+  clickHitMesh.userData = { galaxyId };
+  group.add(clickHitMesh);
 
-  // Halo de fotones / lente gravitacional suave alrededor del horizonte
-  const photonHaloGeo = new THREE.SphereGeometry(horizonRadius * 1.14, 48, 48);
-  const photonHaloMat = new THREE.MeshBasicMaterial({
-    color: '#fbbf24',
-    transparent: true,
-    opacity: 0.22,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-  });
-  const photonHaloMesh = new THREE.Mesh(photonHaloGeo, photonHaloMat);
-  photonHaloMesh.userData = { galaxyId };
-  group.add(photonHaloMesh);
-
-  // Disco de acreción con degradado radial suave y estrías
-  const diskGeo = new THREE.PlaneGeometry(horizonRadius * 6.2, horizonRadius * 6.2);
-  const diskMat = new THREE.MeshBasicMaterial({
-    map: diskTexture,
-    transparent: true,
-    opacity: 0.92,
-    side: THREE.DoubleSide,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-  });
-  const diskMesh = new THREE.Mesh(diskGeo, diskMat);
-  diskMesh.rotation.x = Math.PI / 2.35;
-  diskMesh.userData = { galaxyId };
-  group.add(diskMesh);
-
-  // Estrellas y haces de luz suaves cayendo en espiral y siendo absorbidas
-  const particleCount = 360;
+  const particleCount = 260;
   const particlePositions = new Float32Array(particleCount * 3);
   const particleColors = new Float32Array(particleCount * 3);
   const radii = new Float32Array(particleCount);
@@ -204,9 +208,9 @@ function createBlackHoleVisual(horizonRadius = 1.6, galaxyId = '', starSprite, d
   const hotAmber = new THREE.Color('#fb923c');
 
   for (let i = 0; i < particleCount; i += 1) {
-    const r = horizonRadius * (1.25 + Math.random() * 8.4);
+    const r = horizonRadius * (1.2 + Math.random() * 8.0);
     const angle = Math.random() * Math.PI * 2;
-    const y = (Math.random() - 0.5) * 2.0;
+    const y = (Math.random() - 0.5) * 1.8;
 
     radii[i] = r;
     angles[i] = angle;
@@ -228,7 +232,7 @@ function createBlackHoleVisual(horizonRadius = 1.6, galaxyId = '', starSprite, d
   particleGeo.setAttribute('color', new THREE.BufferAttribute(particleColors, 3));
 
   const particleMat = new THREE.PointsMaterial({
-    size: 0.42,
+    size: 0.55,
     map: starSprite,
     vertexColors: true,
     transparent: true,
@@ -240,23 +244,21 @@ function createBlackHoleVisual(horizonRadius = 1.6, galaxyId = '', starSprite, d
   group.add(new THREE.Points(particleGeo, particleMat));
 
   function update(dt = 1) {
-    diskMesh.rotation.z += 0.014 * dt;
-
     const posAttr = particleGeo.getAttribute('position');
     for (let i = 0; i < particleCount; i += 1) {
       let r = radii[i];
       let angle = angles[i];
       let y = yOffsets[i];
 
-      const pull = (0.042 + 0.34 / Math.max(r, horizonRadius * 1.1)) * dt;
+      const pull = (0.04 + 0.32 / Math.max(r, horizonRadius * 1.1)) * dt;
       r -= pull;
       angle += (0.022 + 0.13 / Math.max(r, horizonRadius)) * dt;
       y *= Math.pow(0.992, dt);
 
-      if (r <= horizonRadius * 0.96) {
-        r = horizonRadius * (7.2 + Math.random() * 3.0);
+      if (r <= horizonRadius * 0.95) {
+        r = horizonRadius * (7.0 + Math.random() * 2.8);
         angle = Math.random() * Math.PI * 2;
-        y = (Math.random() - 0.5) * 2.2;
+        y = (Math.random() - 0.5) * 2.0;
       }
 
       radii[i] = r;
@@ -272,63 +274,6 @@ function createBlackHoleVisual(horizonRadius = 1.6, galaxyId = '', starSprite, d
   }
 
   return { group, update };
-}
-
-function buildSpiralGalaxyGroup(galaxy, starSprite, diskTexture) {
-  const group = new THREE.Group();
-  group.position.set(...galaxy.position);
-  group.userData = { galaxyId: galaxy.id };
-
-  const count = galaxy.isHomeSystem ? 2200 : 950;
-  const positions = new Float32Array(count * 3);
-  const colors = new Float32Array(count * 3);
-  const colorA = new THREE.Color(galaxy.colorA);
-  const colorB = new THREE.Color(galaxy.colorB);
-  const radius = galaxy.isHomeSystem ? 34 : 15;
-
-  for (let i = 0; i < count; i += 1) {
-    const r = Math.pow(Math.random(), 0.75) * radius;
-    const armAngle = ((i % galaxy.arms) / galaxy.arms) * Math.PI * 2;
-    const spinAngle = r * 0.28;
-    const spread = (Math.random() - 0.5) * (0.45 + r * 0.03);
-    const angle = armAngle + spinAngle + spread;
-
-    const i3 = i * 3;
-    positions[i3] = Math.cos(angle) * r;
-    positions[i3 + 1] = (Math.random() - 0.5) * (galaxy.isHomeSystem ? 2.2 : 1.2);
-    positions[i3 + 2] = Math.sin(angle) * r;
-
-    const mixed = colorA.clone().lerp(colorB, Math.min(1, r / radius));
-    colors[i3] = mixed.r;
-    colors[i3 + 1] = mixed.g;
-    colors[i3 + 2] = mixed.b;
-  }
-
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-
-  const material = new THREE.PointsMaterial({
-    size: galaxy.isHomeSystem ? 0.68 : 0.48,
-    map: starSprite,
-    vertexColors: true,
-    transparent: true,
-    opacity: 0.9,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-  });
-
-  group.add(new THREE.Points(geometry, material));
-
-  const blackHole = createBlackHoleVisual(
-    galaxy.isHomeSystem ? 2.1 : 1.55,
-    galaxy.id,
-    starSprite,
-    diskTexture
-  );
-  group.add(blackHole.group);
-
-  return { group, updateBlackHole: blackHole.update };
 }
 
 export default function GalaxyScene({ bodies = [], onSelectBody }) {
@@ -349,10 +294,10 @@ export default function GalaxyScene({ bodies = [], onSelectBody }) {
     return buildGalaxySystemBodies(currentGalaxy);
   }, [bodies, currentGalaxy]);
 
-  function handleFocusMilkyWayBlackHole() {
+  function handleFocusClusterCenter() {
     if (!cameraRef.current || !controlsRef.current) return;
-    controlsRef.current.target.set(0, 0, 0);
-    cameraRef.current.position.set(0, 4.2, 8.5);
+    controlsRef.current.target.set(0, 0, -20);
+    cameraRef.current.position.set(0, 90, 320);
     controlsRef.current.update();
   }
 
@@ -360,16 +305,24 @@ export default function GalaxyScene({ bodies = [], onSelectBody }) {
     const container = containerRef.current;
     if (!container) return undefined;
 
+    let disposed = false;
     const width = container.clientWidth || window.innerWidth;
     const height = container.clientHeight || window.innerHeight;
 
     const starSprite = createSoftStarTexture();
-    const diskTexture = createAccretionDiskTexture();
+    const nebulaSprite = createNebulaPuffTexture();
+    const gltfLoader = new GLTFLoader();
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#02040a');
 
-    const camera = new THREE.PerspectiveCamera(55, width / height, 0.1, 800);
+    const isUniverse = viewMode === 'universe';
+    const camera = new THREE.PerspectiveCamera(
+      55,
+      width / height,
+      0.1,
+      isUniverse ? 12000 : 1200
+    );
     camera.position.set(0, 18, 34);
     cameraRef.current = camera;
 
@@ -382,72 +335,194 @@ export default function GalaxyScene({ bodies = [], onSelectBody }) {
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.06;
-    controls.maxDistance = 320;
-    controls.minDistance = 2.2;
+    controls.maxDistance = isUniverse ? 4500 : 420;
+    controls.minDistance = 2.0;
     controlsRef.current = controls;
 
-    const ambientLight = new THREE.AmbientLight('#cbd5e1', 0.65);
+    const ambientLight = new THREE.AmbientLight('#cbd5e1', 0.8);
     scene.add(ambientLight);
 
-    const sunLight = new THREE.PointLight('#fffbeb', 3.4, 260, 0.55);
+    const sunLight = new THREE.PointLight('#fffbeb', 3.5, 280, 0.55);
     sunLight.position.set(0, 0, 0);
     scene.add(sunLight);
 
-    const rimLight = new THREE.DirectionalLight('#93c5fd', 0.95);
+    const rimLight = new THREE.DirectionalLight('#93c5fd', 1.0);
     rimLight.position.set(24, 18, 20);
     scene.add(rimLight);
 
-    // Estrellas suaves de fondo sin píxeles cuadrados
-    const starCount = 3600;
+    const starCount = isUniverse ? 14000 : 3400;
+    const maxStarRadius = isUniverse ? 3200 : 380;
     const starPositions = new Float32Array(starCount * 3);
+    const starColors = new Float32Array(starCount * 3);
+    const cWhite = new THREE.Color('#f8fafc');
+    const cBlue = new THREE.Color('#93c5fd');
+    const cWarm = new THREE.Color('#fde68a');
+
     for (let i = 0; i < starCount; i += 1) {
       const i3 = i * 3;
-      const radius = 85 + Math.random() * 260;
+      const radius = 25 + Math.random() * maxStarRadius;
       const theta = Math.random() * Math.PI * 2;
       const phi = Math.acos(2 * Math.random() - 1);
       starPositions[i3] = radius * Math.sin(phi) * Math.cos(theta);
       starPositions[i3 + 1] = radius * Math.cos(phi);
       starPositions[i3 + 2] = radius * Math.sin(phi) * Math.sin(theta);
+
+      const pick = i % 5 === 0 ? cBlue : i % 7 === 0 ? cWarm : cWhite;
+      starColors[i3] = pick.r;
+      starColors[i3 + 1] = pick.g;
+      starColors[i3 + 2] = pick.b;
     }
+
     const starGeometry = new THREE.BufferGeometry();
     starGeometry.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+    starGeometry.setAttribute('color', new THREE.BufferAttribute(starColors, 3));
     const starMaterial = new THREE.PointsMaterial({
-      color: '#f8fafc',
-      size: 1.35,
+      size: isUniverse ? 4.2 : 1.35,
       map: starSprite,
+      vertexColors: true,
       transparent: true,
-      opacity: 0.9,
+      opacity: 0.94,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
     const backgroundStars = new THREE.Points(starGeometry, starMaterial);
     scene.add(backgroundStars);
 
-    // Vista multigalaxia
+    const nebulaGroup = new THREE.Group();
+    nebulaGroup.visible = isUniverse;
+    if (isUniverse) {
+      for (let i = 0; i < 48; i += 1) {
+        const spriteMat = new THREE.SpriteMaterial({
+          map: nebulaSprite,
+          color: i % 3 === 0 ? '#6366f1' : i % 3 === 1 ? '#38bdf8' : '#c084fc',
+          transparent: true,
+          opacity: 0.25,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        });
+        const sprite = new THREE.Sprite(spriteMat);
+        const angle = (i / 48) * Math.PI * 2 + (i % 5) * 0.4;
+        const dist = 120 + (i % 6) * 260;
+        sprite.position.set(
+          Math.cos(angle) * dist,
+          (((i * 37) % 11) - 5) * 140,
+          Math.sin(angle) * dist
+        );
+        const span = 420 + (i % 4) * 220;
+        sprite.scale.set(span, span, 1);
+        nebulaGroup.add(sprite);
+      }
+    }
+    scene.add(nebulaGroup);
+
+    const clusterGroup = new THREE.Group();
+    clusterGroup.visible = isUniverse;
+    scene.add(clusterGroup);
+
+    if (isUniverse && MODEL_CONFIG.cluster.url) {
+      gltfLoader.load(
+        MODEL_CONFIG.cluster.url,
+        (gltf) => {
+          if (disposed) return;
+          const box = new THREE.Box3().setFromObject(gltf.scene);
+          const size = new THREE.Vector3();
+          box.getSize(size);
+          const maxDim = Math.max(size.x, size.y, size.z) || 1;
+
+          MODEL_CONFIG.cluster.instances.forEach((inst) => {
+            const clone = gltf.scene.clone(true);
+            clone.scale.setScalar(inst.span / maxDim);
+            clone.position.set(...inst.pos);
+            clone.rotation.set(...inst.rot);
+            clone.traverse((child) => {
+              if (child.isMesh && child.material) {
+                child.material = Array.isArray(child.material)
+                  ? child.material.map((m) => m.clone())
+                  : child.material.clone();
+              }
+            });
+            clusterGroup.add(clone);
+          });
+        },
+        undefined,
+        () => {}
+      );
+    }
+
     const galaxyGroup = new THREE.Group();
     const galaxyMeshes = [];
     const galaxyUpdaters = [];
+    const galaxyGlbHolders = [];
 
     GALAXIES_CATALOG.forEach((galaxy) => {
-      const built = buildSpiralGalaxyGroup(galaxy, starSprite, diskTexture);
-      galaxyGroup.add(built.group);
-      galaxyUpdaters.push({ group: built.group, update: built.updateBlackHole });
-      built.group.traverse((child) => {
+      const singleGalaxyGroup = new THREE.Group();
+      singleGalaxyGroup.position.set(...galaxy.position);
+      singleGalaxyGroup.userData = { galaxyId: galaxy.id };
+
+      const glbHolder = new THREE.Group();
+      glbHolder.scale.setScalar(MODEL_CONFIG.galaxy.baseScale * (galaxy.sizeFactor || 1));
+      singleGalaxyGroup.add(glbHolder);
+
+      const absorption = createBlackHoleAbsorption(
+        1.6 * (galaxy.sizeFactor || 1),
+        galaxy.id,
+        starSprite
+      );
+      singleGalaxyGroup.add(absorption.group);
+
+      absorption.group.traverse((child) => {
         if (child.isMesh) {
           galaxyMeshes.push(child);
         }
       });
+
+      galaxyGroup.add(singleGalaxyGroup);
+      galaxyUpdaters.push({ group: singleGalaxyGroup, update: absorption.update });
+      galaxyGlbHolders.push({ galaxyId: galaxy.id, holder: glbHolder });
     });
-    galaxyGroup.visible = viewMode === 'universe';
+
+    galaxyGroup.visible = isUniverse;
     scene.add(galaxyGroup);
 
-    // Vista interior del sistema
+    if (isUniverse && MODEL_CONFIG.galaxy.url) {
+      gltfLoader.load(
+        MODEL_CONFIG.galaxy.url,
+        (gltf) => {
+          if (disposed) return;
+          const baseBox = new THREE.Box3().setFromObject(gltf.scene);
+          const baseSize = new THREE.Vector3();
+          baseBox.getSize(baseSize);
+          const baseMax = Math.max(baseSize.x, baseSize.y, baseSize.z) || 1;
+          const normalizedScale = 22 / baseMax;
+
+          galaxyGlbHolders.forEach(({ galaxyId, holder }) => {
+            const clone = gltf.scene.clone(true);
+            clone.scale.setScalar(normalizedScale);
+            clone.traverse((child) => {
+              child.userData = { ...child.userData, galaxyId };
+              if (child.isMesh) {
+                if (child.material) {
+                  child.material = Array.isArray(child.material)
+                    ? child.material.map((m) => m.clone())
+                    : child.material.clone();
+                }
+                galaxyMeshes.push(child);
+              }
+            });
+            holder.add(clone);
+          });
+        },
+        undefined,
+        () => {}
+      );
+    }
+
     const systemGroup = new THREE.Group();
     const clickableBodies = [];
     const animatedItems = [];
     const goldenAngle = Math.PI * (3 - Math.sqrt(5));
 
-    systemGroup.visible = viewMode === 'system';
+    systemGroup.visible = !isUniverse;
     scene.add(systemGroup);
 
     activeBodies.forEach((body, index) => {
@@ -471,17 +546,47 @@ export default function GalaxyScene({ bodies = [], onSelectBody }) {
       mesh.userData = { body };
       clickableBodies.push(mesh);
 
-      // Halo atmosférico suave en planetas y sol
-      const atmoGeo = new THREE.SphereGeometry(radius * (isSun ? 1.18 : 1.045), 36, 36);
+      const atmoGeo = new THREE.SphereGeometry(radius * (isSun ? 1.16 : 1.045), 36, 36);
       const atmoMat = new THREE.MeshBasicMaterial({
         color: body?.color || '#38bdf8',
         transparent: true,
-        opacity: isSun ? 0.25 : 0.12,
+        opacity: isSun ? 0.24 : 0.12,
         side: THREE.BackSide,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       });
       mesh.add(new THREE.Mesh(atmoGeo, atmoMat));
+
+      const modelKey = isSun ? null : resolvePlanetModelKey(body);
+      const modelCfg = modelKey ? MODEL_CONFIG[modelKey] : null;
+      if (modelCfg?.url) {
+        gltfLoader.load(
+          modelCfg.url,
+          (gltf) => {
+            if (disposed) return;
+            const modelScene = gltf.scene;
+            const box = new THREE.Box3().setFromObject(modelScene);
+            const size = new THREE.Vector3();
+            box.getSize(size);
+            const maxDim = Math.max(size.x, size.y, size.z) || 1;
+            const autoScale = ((radius * 2) / maxDim) * (modelCfg.scale || 1);
+
+            modelScene.scale.setScalar(autoScale);
+            modelScene.traverse((child) => {
+              child.userData = { ...child.userData, body };
+              if (child.isMesh) {
+                clickableBodies.push(child);
+              }
+            });
+
+            mesh.material.transparent = true;
+            mesh.material.opacity = 0;
+            mesh.add(modelScene);
+          },
+          undefined,
+          () => {}
+        );
+      }
 
       if (isSun) {
         mesh.position.set(0, 0, 0);
@@ -511,7 +616,7 @@ export default function GalaxyScene({ bodies = [], onSelectBody }) {
       mesh.position.set(distance, 0, 0);
       pivot.add(mesh);
 
-      if (String(body?.id) === 'saturn' || body?.hasRings) {
+      if ((String(body?.id) === 'saturn' || body?.hasRings) && modelKey !== 'saturn') {
         const ringGeo = new THREE.RingGeometry(radius * 1.35, radius * 2.15, 64);
         const ringMat = new THREE.MeshBasicMaterial({
           color: body?.color || '#eab308',
@@ -610,9 +715,19 @@ export default function GalaxyScene({ bodies = [], onSelectBody }) {
       const dt = Math.min(2.5, Math.max(0.25, (now - lastTime) / 16.666));
       lastTime = now;
 
-      backgroundStars.rotation.y += 0.00018 * dt;
+      backgroundStars.rotation.y += 0.00015 * dt;
 
-      if (viewMode === 'universe') {
+      if (isUniverse) {
+        backgroundStars.position.lerp(camera.position, 0.08);
+
+        // Al alejar la cámara, escalamos el cúmulo para que mantenga presencia amplia en pantalla
+        const camDist = camera.position.distanceTo(controls.target);
+        const zoomBoost = THREE.MathUtils.clamp(camDist / 260, 1, 6.5);
+        clusterGroup.scale.setScalar(zoomBoost);
+
+        clusterGroup.children.forEach((instGroup, idx) => {
+          instGroup.rotation.y += (0.0002 + idx * 0.00005) * dt;
+        });
         galaxyUpdaters.forEach((item, idx) => {
           item.group.rotation.y += (0.0008 + idx * 0.00012) * dt;
           item.update(dt);
@@ -636,6 +751,7 @@ export default function GalaxyScene({ bodies = [], onSelectBody }) {
     frameId = window.requestAnimationFrame(animate);
 
     return () => {
+      disposed = true;
       window.cancelAnimationFrame(frameId);
       window.removeEventListener('resize', handleResize);
       renderer.domElement.removeEventListener('pointerdown', handlePointerDown);
@@ -657,7 +773,7 @@ export default function GalaxyScene({ bodies = [], onSelectBody }) {
       });
 
       starSprite.dispose();
-      diskTexture.dispose();
+      nebulaSprite.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);
@@ -685,7 +801,7 @@ export default function GalaxyScene({ bodies = [], onSelectBody }) {
         }}
       >
         <strong>
-          {viewMode === 'universe' ? 'Explorador Multigalaxia (21 galaxias)' : currentGalaxy.name}
+          {viewMode === 'universe' ? 'Cúmulo Estelar y 21 Galaxias' : currentGalaxy.name}
         </strong>
 
         <select
@@ -710,8 +826,8 @@ export default function GalaxyScene({ bodies = [], onSelectBody }) {
           </button>
         ) : (
           <>
-            <button type="button" onClick={handleFocusMilkyWayBlackHole}>
-              Acercar al agujero negro central
+            <button type="button" onClick={handleFocusClusterCenter}>
+              Centrar cúmulo
             </button>
             <button
               type="button"

@@ -51,9 +51,9 @@ export const GALAXIES_CATALOG = [
     type: 'Galaxia espiral barrada',
     distanceLabel: 'Sistema local (Hogar)',
     position: [0, 0, 0],
+    sizeFactor: 1.2,
     colorA: '#60a5fa',
     colorB: '#c084fc',
-    arms: 4,
     isHomeSystem: true,
     blackHoleMass: '4.15 millones de masas solares (Sagitario A*)',
     summary: 'Nuestra galaxia principal, donde reside el Sistema Solar y tus cuerpos creados.',
@@ -62,9 +62,11 @@ export const GALAXIES_CATALOG = [
   },
   ...EXTRA_GALAXY_SPECS.map(([id, name, type, distanceLabel, colorA, colorB], index) => {
     const rand = seededRandom(hashString(id) + index * 13);
-    const angle = (index / EXTRA_GALAXY_SPECS.length) * Math.PI * 2 + rand() * 0.35;
-    const ringRadius = 48 + (index % 3) * 28 + rand() * 12;
-    const yOffset = (rand() - 0.5) * 44;
+    const angle = (index / EXTRA_GALAXY_SPECS.length) * Math.PI * 2 + rand() * 0.25;
+    const ringRadius = 120 + (index % 4) * 155 + rand() * 75;
+    const yOffset = (rand() - 0.5) * 320;
+    const distanceBoost = 1 + ringRadius / 340;
+    const sizeFactor = Number(((0.65 + rand() * 0.95) * distanceBoost).toFixed(2));
 
     return {
       id,
@@ -74,11 +76,11 @@ export const GALAXIES_CATALOG = [
       position: [
         Math.cos(angle) * ringRadius,
         yOffset,
-        Math.sin(angle) * ringRadius - 25,
+        Math.sin(angle) * ringRadius - 30,
       ],
+      sizeFactor,
       colorA,
       colorB,
-      arms: 2 + (index % 3),
       isHomeSystem: false,
       blackHoleMass: `${(18 + Math.floor(rand() * 940)) * 10} millones de masas solares`,
       summary: `${type} ubicada a ${distanceLabel}, con núcleo activo y sistema estelar propio.`,
