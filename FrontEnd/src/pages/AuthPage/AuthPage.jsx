@@ -49,7 +49,7 @@ export default function AuthPage({ mode = 'login' }) {
   }
 
   return (
-    <main>
+    <main className="space-page">
       <AuthForm mode={mode} onSubmit={handleAuthSubmit} loading={loading} error={error} />
     </main>
   );

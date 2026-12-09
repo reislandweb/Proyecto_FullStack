@@ -14,6 +14,7 @@ import AuthPage from './pages/AuthPage/AuthPage.jsx';
 import FavoritesPage from './pages/FavoritesPage/FavoritesPage.jsx';
 import MyBodiesPage from './pages/MyBodiesPage/MyBodiesPage.jsx';
 import AdminPage from './pages/AdminPage/AdminPage.jsx';
+import './styles/space.css';
 
 const CUSTOM_BODY_COLORS = ['#a855f7', '#ec4899', '#14b8a6', '#f97316', '#38bdf8', '#a3e635'];
 
@@ -262,7 +263,7 @@ export default function App() {
   useEffect(() => {
     const timer = window.setTimeout(() => {
       setShowWelcome(false);
-    }, 1500);
+    }, 5000);
 
     return () => window.clearTimeout(timer);
   }, []);

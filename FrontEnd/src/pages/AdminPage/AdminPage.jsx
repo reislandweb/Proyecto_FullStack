@@ -227,7 +227,7 @@ export default function AdminPage() {
 
   if (authLoading) {
     return (
-      <main>
+      <main className="space-page">
         <p>Comprobando sesión...</p>
       </main>
     );
@@ -235,38 +235,65 @@ export default function AdminPage() {
 
   if (!user) {
     return (
-      <main>
-        <h2>Acceso restringido</h2>
-        <p>Inicia sesión para acceder al panel de administración.</p>
+      <main className="space-page">
+        <div className="space-card">
+          <h2>Acceso restringido</h2>
+          <p>Inicia sesión para acceder al panel de administración.</p>
+        </div>
       </main>
     );
   }
 
   if (!isAdmin) {
     return (
-      <main>
-        <h2>Acceso denegado</h2>
-        <p>Esta sección está disponible únicamente para administradores.</p>
+      <main className="space-page">
+        <div className="space-card">
+          <h2>Acceso denegado</h2>
+          <p>Esta sección está disponible únicamente para administradores.</p>
+        </div>
       </main>
     );
   }
 
   return (
-    <main>
-      <header>
-        <h1>Panel de Administración</h1>
+    <main className="space-page">
+      <header
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '0.75rem',
+          marginBottom: '1.25rem',
+        }}
+      >
+        <h1 style={{ margin: 0 }}>Panel de Administración</h1>
         <button type="button" onClick={loadUsers} disabled={loading || submitting}>
           {loading ? 'Cargando...' : 'Actualizar lista'}
         </button>
       </header>
 
-      {error && <p role="alert">{error}</p>}
-      {notice && <p role="status">{notice}</p>}
+      {error && (
+        <p role="alert" className="space-error">
+          {error}
+        </p>
+      )}
+      {notice && (
+        <p role="status" style={{ color: 'var(--accent-secondary)', margin: '0.5rem 0' }}>
+          {notice}
+        </p>
+      )}
 
-      <section aria-label={editingEmail ? 'Editar usuario' : 'Crear usuario'}>
-        <h2>{editingEmail ? `Editando: ${editingEmail}` : 'Crear nuevo usuario'}</h2>
-        <form onSubmit={handleSubmit} noValidate>
-          <div>
+      <section
+        aria-label={editingEmail ? 'Editar usuario' : 'Crear usuario'}
+        className="space-card"
+        style={{ marginBottom: '1.5rem' }}
+      >
+        <h2 style={{ marginTop: 0, marginBottom: '1rem' }}>
+          {editingEmail ? `Editando: ${editingEmail}` : 'Crear nuevo usuario'}
+        </h2>
+        <form onSubmit={handleSubmit} noValidate className="space-form" style={{ marginBottom: 0 }}>
+          <div className="space-field">
             <label htmlFor="admin-username">Nombre de usuario</label>
             <input
               id="admin-username"
@@ -278,7 +305,7 @@ export default function AdminPage() {
             />
           </div>
 
-          <div>
+          <div className="space-field">
             <label htmlFor="admin-email">Correo electrónico</label>
             <input
               id="admin-email"
@@ -290,7 +317,7 @@ export default function AdminPage() {
             />
           </div>
 
-          <div>
+          <div className="space-field">
             <label htmlFor="admin-password">
               Contraseña {editingEmail ? '(déjala vacía si no quieres cambiarla)' : ''}
             </label>
@@ -304,71 +331,81 @@ export default function AdminPage() {
             />
           </div>
 
-          <button type="submit" disabled={submitting}>
-            {submitting
-              ? 'Guardando...'
-              : editingEmail
-                ? 'Guardar cambios'
-                : 'Crear usuario'}
-          </button>
-
-          {editingEmail && (
-            <button type="button" onClick={resetForm} disabled={submitting}>
-              Cancelar edición
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem' }}>
+            <button type="submit" disabled={submitting}>
+              {submitting
+                ? 'Guardando...'
+                : editingEmail
+                  ? 'Guardar cambios'
+                  : 'Crear usuario'}
             </button>
-          )}
+
+            {editingEmail && (
+              <button type="button" onClick={resetForm} disabled={submitting}>
+                Cancelar edición
+              </button>
+            )}
+          </div>
         </form>
       </section>
 
-      <section aria-label="Listado de usuarios">
-        <h2>Usuarios registrados</h2>
+      <section aria-label="Listado de usuarios" className="space-card">
+        <h2 style={{ marginTop: 0, marginBottom: '1rem' }}>Usuarios registrados</h2>
 
         {loading && users.length === 0 ? (
           <p>Cargando usuarios...</p>
         ) : users.length === 0 ? (
-          <p>No hay usuarios para mostrar.</p>
+          <p style={{ color: 'var(--text-secondary)', margin: 0 }}>
+            No hay usuarios para mostrar.
+          </p>
         ) : (
-          <table>
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Usuario</th>
-                <th>Email</th>
-                <th>Rol</th>
-                <th>Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              {users.map((item, idx) => {
-                const rowKey = item.users_id ?? item.id ?? item.email ?? idx;
-                const rowId = item.users_id ?? item.id ?? '-';
-                return (
-                  <tr key={rowKey}>
-                    <td>{rowId}</td>
-                    <td>{item.username || '-'}</td>
-                    <td>{item.email || '-'}</td>
-                    <td>{item.role || 'user'}</td>
-                    <td>
-                      <button
-                        type="button"
-                        onClick={() => startEdit(item)}
-                        disabled={submitting}
-                      >
-                        Editar
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(item.email)}
-                        disabled={submitting || !item.email}
-                      >
-                        Borrar
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+              <thead>
+                <tr style={{ borderBottom: '1px solid var(--space-border)', color: 'var(--text-muted)' }}>
+                  <th style={{ padding: '0.6rem' }}>ID</th>
+                  <th style={{ padding: '0.6rem' }}>Usuario</th>
+                  <th style={{ padding: '0.6rem' }}>Email</th>
+                  <th style={{ padding: '0.6rem' }}>Rol</th>
+                  <th style={{ padding: '0.6rem' }}>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                {users.map((item, idx) => {
+                  const rowKey = item.users_id ?? item.id ?? item.email ?? idx;
+                  const rowId = item.users_id ?? item.id ?? '-';
+                  return (
+                    <tr
+                      key={rowKey}
+                      style={{ borderBottom: '1px solid rgba(148, 163, 184, 0.12)' }}
+                    >
+                      <td style={{ padding: '0.6rem' }}>{rowId}</td>
+                      <td style={{ padding: '0.6rem' }}>{item.username || '-'}</td>
+                      <td style={{ padding: '0.6rem' }}>{item.email || '-'}</td>
+                      <td style={{ padding: '0.6rem' }}>{item.role || 'user'}</td>
+                      <td style={{ padding: '0.6rem', display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                        <button
+                          type="button"
+                          onClick={() => startEdit(item)}
+                          disabled={submitting}
+                        >
+                          Editar
+                        </button>
+                        <button
+                          type="button"
+                          className="space-btn-danger"
+                          onClick={() => handleDelete(item.email)}
+                          disabled={submitting || !item.email}
+                        >
+                          Borrar
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
     </main>

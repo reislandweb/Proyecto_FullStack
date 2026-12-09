@@ -146,7 +146,7 @@ export default function MyBodiesPage() {
 
   if (authLoading) {
     return (
-      <main>
+      <main className="space-page">
         <p>Comprobando sesión...</p>
       </main>
     );
@@ -154,20 +154,22 @@ export default function MyBodiesPage() {
 
   if (!isAuthenticated) {
     return (
-      <main>
-        <h1>Mis cuerpos</h1>
-        <p>Inicia sesión o regístrate para crear nuevos cuerpos en tu perfil.</p>
-        <Link to="/login">Iniciar sesión</Link>
+      <main className="space-page">
+        <div className="space-card">
+          <h1>Mis cuerpos</h1>
+          <p>Inicia sesión o regístrate para crear nuevos cuerpos en tu perfil.</p>
+          <Link to="/login">Iniciar sesión</Link>
+        </div>
       </main>
     );
   }
 
   return (
-    <main>
+    <main className="space-page">
       <h1>Mis cuerpos</h1>
 
-      <form onSubmit={handleCreateBody}>
-        <div>
+      <form onSubmit={handleCreateBody} className="space-form space-card">
+        <div className="space-field">
           <label htmlFor="body-name">Nombre del cuerpo</label>
           <input
             id="body-name"
@@ -178,7 +180,7 @@ export default function MyBodiesPage() {
           />
         </div>
 
-        <div>
+        <div className="space-field">
           <label htmlFor="body-type">Tipo</label>
           <input
             id="body-type"
@@ -189,7 +191,7 @@ export default function MyBodiesPage() {
           />
         </div>
 
-        <div>
+        <div className="space-field">
           <label htmlFor="body-summary">Descripción breve</label>
           <input
             id="body-summary"
@@ -200,7 +202,11 @@ export default function MyBodiesPage() {
           />
         </div>
 
-        {error && <p role="alert">{error}</p>}
+        {error && (
+          <p role="alert" className="space-error">
+            {error}
+          </p>
+        )}
 
         <button type="submit" disabled={submitting}>
           {submitting ? 'Creando...' : 'Crear cuerpo'}
@@ -210,19 +216,28 @@ export default function MyBodiesPage() {
       {loading ? (
         <p>Cargando cuerpos...</p>
       ) : (
-        <ul>
+        <ul className="space-list">
           {myBodies.map((body, index) => {
             const bodyId = resolveBodyId(body);
             const labelType = body.body_type || body.type || 'Cuerpo celeste';
             const labelDesc = body.description || body.summary || '';
 
             return (
-              <li key={bodyId ?? index}>
-                <strong>{body.name}</strong> — <span>{labelType}</span>
-                {labelDesc && <p>{labelDesc}</p>}
+              <li key={bodyId ?? index} className="space-list__item">
+                <div>
+                  <strong>{body.name}</strong> —{' '}
+                  <span style={{ color: 'var(--accent-secondary)' }}>{labelType}</span>
+                  {labelDesc && (
+                    <p style={{ margin: '0.35rem 0 0', color: 'var(--text-secondary)' }}>
+                      {labelDesc}
+                    </p>
+                  )}
+                </div>
+
                 {bodyId && (
                   <button
                     type="button"
+                    className="space-btn-danger"
                     onClick={() => handleDeleteBody(body)}
                     disabled={deletingId === bodyId}
                   >
