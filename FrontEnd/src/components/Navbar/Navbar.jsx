@@ -36,12 +36,14 @@ export default function Navbar() {
 
   return (
     <header>
-      <nav aria-label="Navegación principal">
+      <nav aria-label="Navegación principal" className="space-nav">
         <div>
-          <Link to="/">CosmosVault</Link>
+          <Link to="/" className="space-nav__brand">
+            CosmosVault
+          </Link>
         </div>
 
-        <ul>
+        <ul className="space-nav__links" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
           <li>
             <NavLink to="/" end>
               Sistema Solar 3D
@@ -65,12 +67,16 @@ export default function Navbar() {
           )}
         </ul>
 
-        <div>
+        <div className="space-nav__user">
           {loading ? (
-            <span>Cargando sesión...</span>
+            <span style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
+              Cargando sesión...
+            </span>
           ) : isAuthenticated ? (
             <>
-              <span>{getUserLabel(user)}</span>
+              <span style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+                {getUserLabel(user)}
+              </span>
               <button type="button" onClick={handleLogout} disabled={loggingOut}>
                 {loggingOut ? 'Saliendo...' : 'Cerrar sesión'}
               </button>

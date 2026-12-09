@@ -1,0 +1,215 @@
+:root {
+  --space-bg-deep: #02040a;
+  --space-bg-surface: rgba(9, 14, 28, 0.78);
+  --space-bg-elevated: rgba(15, 23, 42, 0.88);
+  --space-border: rgba(148, 163, 184, 0.22);
+  --space-border-accent: rgba(129, 140, 248, 0.5);
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --accent-primary: #818cf8;
+  --accent-secondary: #38bdf8;
+  --accent-warm: #fbbf24;
+  --danger: #f87171;
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: var(--space-bg-deep);
+  color: var(--text-primary);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+body {
+  position: relative;
+  overflow-x: hidden;
+  background-image:
+    radial-gradient(ellipse at 18% 22%, rgba(79, 70, 229, 0.16), transparent 48%),
+    radial-gradient(ellipse at 82% 28%, rgba(14, 165, 233, 0.12), transparent 45%),
+    radial-gradient(ellipse at 50% 85%, rgba(168, 85, 247, 0.1), transparent 52%),
+    linear-gradient(180deg, #02040a 0%, #050814 55%, #020308 100%);
+}
+
+/* Campo de estrellas decorativo global sin bloquear clics */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    radial-gradient(1px 1px at 12% 18%, rgba(255, 255, 255, 0.85), transparent),
+    radial-gradient(1.5px 1.5px at 28% 74%, rgba(186, 230, 253, 0.75), transparent),
+    radial-gradient(1px 1px at 44% 36%, rgba(255, 255, 255, 0.7), transparent),
+    radial-gradient(2px 2px at 63% 14%, rgba(253, 230, 138, 0.8), transparent),
+    radial-gradient(1px 1px at 77% 62%, rgba(255, 255, 255, 0.85), transparent),
+    radial-gradient(1.5px 1.5px at 89% 31%, rgba(196, 181, 253, 0.75), transparent),
+    radial-gradient(1px 1px at 35% 88%, rgba(255, 255, 255, 0.65), transparent),
+    radial-gradient(1px 1px at 92% 82%, rgba(255, 255, 255, 0.7), transparent);
+  background-size: 420px 420px;
+}
+
+#root {
+  position: relative;
+  z-index: 1;
+}
+
+a {
+  color: var(--accent-secondary);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: var(--text-primary);
+}
+
+button {
+  cursor: pointer;
+  background: var(--space-bg-elevated);
+  border: 1px solid var(--space-border);
+  border-radius: var(--radius-sm);
+  padding: 0.5rem 0.85rem;
+  transition: border-color 0.2s ease, transform 0.15s ease, background-color 0.2s ease;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--space-border-accent);
+  background: rgba(30, 41, 59, 0.95);
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+input,
+select,
+textarea {
+  background: rgba(15, 23, 42, 0.8);
+  border: 1px solid var(--space-border);
+  border-radius: var(--radius-sm);
+  padding: 0.55rem 0.75rem;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--accent-primary);
+}
+
+.space-nav {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 56px;
+  padding: 0.65rem 1rem;
+  background: rgba(5, 9, 20, 0.84);
+  border-bottom: 1px solid var(--space-border);
+  backdrop-filter: blur(12px);
+}
+
+.space-nav__brand {
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--text-primary);
+}
+
+.space-nav__links,
+.space-nav__user {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.space-page {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+}
+
+.space-card {
+  background: var(--space-bg-surface);
+  border: 1px solid var(--space-border);
+  border-radius: var(--radius-md);
+  padding: 1.15rem;
+  backdrop-filter: blur(10px);
+}
+
+.space-form {
+  display: grid;
+  gap: 0.9rem;
+  margin-bottom: 1.5rem;
+}
+
+.space-field {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.space-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.space-list__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  background: var(--space-bg-surface);
+  border: 1px solid var(--space-border);
+  border-radius: var(--radius-md);
+  padding: 0.9rem 1rem;
+}
+
+.space-error {
+  color: var(--danger);
+  margin: 0.25rem 0;
+}
+
+.space-btn-danger {
+  border-color: rgba(248, 113, 113, 0.45);
+  color: #fecaca;
+}
+
+.space-btn-danger:hover:not(:disabled) {
+  border-color: var(--danger);
+  background: rgba(127, 29, 29, 0.45);
+}
+
+.space-nav__links a.active {
+  color: var(--text-primary);
+  font-weight: 600;
+}
